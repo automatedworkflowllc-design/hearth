@@ -13,6 +13,8 @@ interface LocationControlProps {
   nationalCoverage?: boolean;
   onClear: () => void;
   shareHref?: string | null;
+  searching?: boolean;
+  searchFailed?: boolean;
 }
 
 export const LocationControl: React.FC<LocationControlProps> = ({
@@ -25,6 +27,8 @@ export const LocationControl: React.FC<LocationControlProps> = ({
   nationalCoverage = false,
   onClear,
   shareHref = null,
+  searching = false,
+  searchFailed = false,
 }) => {
   const [zip, setZip] = useState('');
   const [zipError, setZipError] = useState<string | null>(null);
@@ -66,7 +70,11 @@ export const LocationControl: React.FC<LocationControlProps> = ({
       >
         <span className="flex min-w-0 items-center gap-2 font-medium">
           <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          Showing nearby results from {where}.
+          {searching
+            ? `Searching near ${where}.`
+            : searchFailed
+              ? `Couldn't load nearby results for ${where}.`
+              : `Showing nearby results from ${where}.`}
         </span>
         <div className="flex flex-wrap items-center gap-1">
           {shareHref ? (

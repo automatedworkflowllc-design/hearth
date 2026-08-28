@@ -7,7 +7,7 @@ import React from 'react';
 export const ResultsSkeleton: React.FC = () => (
   <div>
     <p className="sr-only" role="status">
-      Loading resources…
+      Searching for resources…
     </p>
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
       {Array.from({ length: 6 }, (_, index) => (

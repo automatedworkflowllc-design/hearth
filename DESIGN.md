@@ -19,6 +19,9 @@ only as a record of the order it was executed in.
   (4.74:1) but failed on `--bg-card-hover` (4.08:1). The shipped `--color-primary: #b03d28` passes both.
 - **Quick Exit must not own a bare Escape** — Escape also closes the resource modal, so a single-press
   trigger ejected users off the site. It requires 3 presses within 1.5s (Trevor Project pattern).
+- **Do not default the map to Gainesville.** An empty or out-of-area result set must not `setView` a
+  hardcoded city or request OpenStreetMap tiles for it. Mount the map only when a listing has
+  coordinates, and fit the viewport to those pins — never to GPS.
 
 ## The idea
 State-of-the-art redesign, treating Hearth as a **real product** (national-scale, search-first),

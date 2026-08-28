@@ -25,6 +25,14 @@ afterEach(() => {
 const RESOURCE = 'Bread of the Mighty Food Bank';
 
 describe('App integration', () => {
+  it('does not announce zero resources while the first page is loading', async () => {
+    render(<App />);
+    expect(screen.queryByText(/showing 0 resources/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/searching in the gainesville, fl area/i)).toBeInTheDocument();
+    expect(await screen.findByText(RESOURCE)).toBeInTheDocument();
+    expect(screen.queryByText(/searching in the gainesville, fl area/i)).not.toBeInTheDocument();
+  });
+
   it('loads and renders the verified Gainesville resources via the ResourceProvider', async () => {
     render(<App />);
     expect(await screen.findByText(RESOURCE)).toBeInTheDocument();

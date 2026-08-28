@@ -246,6 +246,8 @@ export const App: React.FC = () => {
           onSetPostalCode={handleSetFromPostalCode}
           nationalCoverage={coverage === 'national'}
           onClear={handleClearLocation}
+          searching={!needsNationalLocation && dataStatus === 'loading' && resources.length === 0}
+          searchFailed={!needsNationalLocation && dataStatus === 'error'}
           shareHref={
             location?.source === 'zip' && location.label
               ? directorySearchHref(
@@ -292,6 +294,8 @@ export const App: React.FC = () => {
           wheelchairOnly={wheelchairOnly}
           onWheelchairOnlyChange={setWheelchairOnly}
           awaitingLocation={needsNationalLocation}
+          searching={!needsNationalLocation && dataStatus === 'loading' && resources.length === 0}
+          searchFailed={!needsNationalLocation && dataStatus === 'error'}
           resultsContext={
             coverage === 'national'
               ? 'from national food, medical, and behavioral-health directories'
@@ -316,7 +320,7 @@ export const App: React.FC = () => {
           {needsNationalLocation
             ? 'Enter a ZIP code or use your location to search the national directory.'
             : dataStatus === 'loading' && resources.length === 0
-              ? 'Loading resources.'
+              ? 'Searching for resources.'
               : dataStatus === 'ready' && resources.length > 0
                 ? `Showing ${resources.length} of ${total} resources.`
                 : ''}
