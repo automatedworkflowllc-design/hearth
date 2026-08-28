@@ -14,6 +14,7 @@ Directory health: <https://hearth-directory.automaticworkflowllc.workers.dev/hea
 - First-page loading copy says “Searching…”, never “Showing 0 resources”.
 - National category pills follow the same food-first order as the hero.
 - Map tiles load only when a listing has coordinates (no Gainesville default for empty or other-city searches).
+- National review timestamps display as a calendar day, not a raw ISO string.
 - Pull requests run `npm test` and `npm run build` before merge (`test.yml`).
 - Preserve accessibility: high-contrast, text size, Quick Exit, crisis numbers without JavaScript.
 - Review copy for leftover “always / verified / complete” claims after each UI change.

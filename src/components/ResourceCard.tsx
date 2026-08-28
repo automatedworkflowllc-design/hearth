@@ -12,6 +12,7 @@ import {
 import { getPrimaryContact } from '../utils/contact';
 import { getReviewState } from '../services/dataQuality';
 import { formatApproxDistance, formatResourceCity, formatResourcePlace } from '../utils/place';
+import { formatDirectoryDate } from '../utils/dates';
 
 interface ResourceCardProps {
   resource: Resource;
@@ -33,17 +34,6 @@ const categoryAccents: Record<string, string> = {
   legal: 'border-l-cat-legal',
   support: 'border-l-cat-support',
 };
-
-function formatReviewDate(isoDate: string): string {
-  const parsed = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(parsed);
-}
 
 function ContactIcon({ contact }: { contact: ContactMethod }) {
   if (contact.type === 'phone') return <Phone className="h-3.5 w-3.5" aria-hidden="true" />;
@@ -122,7 +112,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({ resource, onSelect }
         {reviewDate && (
           <p className={reviewState === 'current' ? 'text-muted' : 'font-semibold text-primary'}>
             {reviewState === 'exception' || reviewState === 'needs-review' ? 'Needs confirmation · ' : 'Listing reviewed '}
-            <time dateTime={reviewDate}>{formatReviewDate(reviewDate)}</time>
+            <time dateTime={reviewDate}>{formatDirectoryDate(reviewDate)}</time>
           </p>
         )}
       </div>

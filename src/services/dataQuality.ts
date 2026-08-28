@@ -1,4 +1,5 @@
 import type { DirectoryFacets, Resource } from '../types/index';
+import { parseDirectoryDate } from '../utils/dates';
 
 export type ReviewState = 'current' | 'due-soon' | 'needs-review' | 'exception' | 'unknown';
 
@@ -8,8 +9,8 @@ export function getReviewState(resource: Resource, now = new Date()): ReviewStat
   if (!resource.review) return 'unknown';
   if (resource.review.status === 'exception') return 'exception';
 
-  const dueAt = new Date(`${resource.review.reviewDueAt}T23:59:59Z`);
-  if (Number.isNaN(dueAt.getTime())) return 'unknown';
+  const dueAt = parseDirectoryDate(resource.review.reviewDueAt, true);
+  if (!dueAt) return 'unknown';
   const daysUntilDue = (dueAt.getTime() - now.getTime()) / DAY_MS;
   if (daysUntilDue < 0) return 'needs-review';
   if (daysUntilDue <= 30) return 'due-soon';
