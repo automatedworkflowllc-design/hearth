@@ -61,10 +61,15 @@ jobs:
           if (!/Summer Meals Site Finder \d{4}/i.test(summary.itemTitle ?? '')) {
             throw new Error(`USDA safety gate failed: unexpected app title "${summary.itemTitle}".`);
           }
-          const month = new Date(summary.asOf + 'T12:00:00Z').getUTCMonth() + 1;
-          if (month >= 6 && month <= 8 && summary.activeOnAsOf < 1_000) {
+          // Shared with the production monitor so the two cannot drift; it also
+          // ends the peak window mid-August, because sites close on their own end
+          // dates and this gate used to refuse to publish over that decline.
+          const { summerMealsFloor } = await import('./scripts/lib/summer-meals-season.mjs');
+          const asOf = new Date(summary.asOf + 'T12:00:00Z');
+          const floor = summerMealsFloor(asOf);
+          if (summary.activeOnAsOf < floor) {
             throw new Error(
-              `USDA safety gate failed: only ${summary.activeOnAsOf} sites active during summer.`
+              `USDA safety gate failed: only ${summary.activeOnAsOf} sites active on ${summary.asOf} (minimum ${floor} for that date).`
             );
           }
           console.log(JSON.stringify(summary, null, 2));

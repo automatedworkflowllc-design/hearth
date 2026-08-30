@@ -1,3 +1,5 @@
+import { isPeakSummerMeals, summerMealsFloor } from './lib/summer-meals-season.mjs';
+
 const SITE_URL =
   process.env.HEARTH_SITE_URL ??
   'https://automatedworkflowllc-design.github.io/hearth/';
@@ -5,8 +7,11 @@ const API_URL =
   process.env.HEARTH_API_URL ??
   'https://hearth-directory.automaticworkflowllc.workers.dev';
 const SITE_ORIGIN = new URL(SITE_URL).origin;
-const currentMonth = new Date().getUTCMonth() + 1;
-const summerMealsExpected = currentMonth >= 6 && currentMonth <= 8;
+/* One source for "is a low SUN Meals count a broken feed or just autumn", shared
+   with the refresh workflow's safety gate. Both used to hand-roll the same month
+   check and both fired on correct data as sites closed for the season -- see
+   scripts/lib/summer-meals-season.mjs. */
+const summerMealsMinimum = summerMealsFloor(new Date());
 
 function ensure(condition, message) {
   if (!condition) throw new Error(message);
@@ -92,14 +97,15 @@ async function checkHealth() {
       health.data?.sources?.['EPA / Hunger Free America'] ?? 'missing'
     }.`,
   );
-  if (summerMealsExpected) {
-    ensure(
-      health.data?.sources?.['USDA SUN Meals'] >= 1_000,
-      `Current USDA SUN Meals count is unexpectedly low: ${
-        health.data?.sources?.['USDA SUN Meals'] ?? 'missing'
-      }.`,
-    );
-  }
+  /* Checked in EVERY month now, not only June-August. Off-season the floor is 1
+     rather than nothing at all, so a dead import is still caught between
+     September and May -- which the old seasonal skip could not do. */
+  ensure(
+    health.data?.sources?.['USDA SUN Meals'] >= summerMealsMinimum,
+    `Current USDA SUN Meals count is unexpectedly low: ${
+      health.data?.sources?.['USDA SUN Meals'] ?? 'missing'
+    } (minimum ${summerMealsMinimum} for this date).`,
+  );
   ensure(
     response.headers.get('access-control-allow-origin') === SITE_ORIGIN,
     'Health endpoint returned an unexpected CORS origin.',
@@ -156,7 +162,11 @@ async function checkNeedFilters() {
           (source) => source.name === 'EPA / Hunger Free America',
         ),
     },
-    ...(summerMealsExpected
+    /* Unlike the count floor, this one is genuinely seasonal: it drives a live
+       search and off-season there may legitimately be too few open sites near
+       the probe ZIP to guarantee a match. Same corrected window, so it stops
+       demanding summer results while sites are closing. */
+    ...(isPeakSummerMeals(new Date())
       ? [
           {
             need: 'summer-meals',
