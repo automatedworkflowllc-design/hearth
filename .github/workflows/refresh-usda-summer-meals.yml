@@ -44,36 +44,14 @@ jobs:
           npm run --silent directory:ingest:usda-summer-meals -- \
             --output="$RUNNER_TEMP/usda-summer-meals.sql" \
             > "$RUNNER_TEMP/usda-summer-meals-summary.json"
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const summary = JSON.parse(
-            fs.readFileSync(process.env.RUNNER_TEMP + '/usda-summer-meals-summary.json', 'utf8')
-          );
-          if (summary.totalPublished < 30_000 || summary.totalPublished > 100_000) {
-            throw new Error(`USDA safety gate failed: ${summary.totalPublished} published rows.`);
-          }
-          if (summary.imported < 30_000 || summary.imported > 80_000) {
-            throw new Error(`USDA safety gate failed: ${summary.imported} normalized sites.`);
-          }
-          if (summary.stateCount < 45) {
-            throw new Error(`USDA safety gate failed: only ${summary.stateCount} state/territory codes.`);
-          }
-          if (!/Summer Meals Site Finder \d{4}/i.test(summary.itemTitle ?? '')) {
-            throw new Error(`USDA safety gate failed: unexpected app title "${summary.itemTitle}".`);
-          }
-          // Shared with the production monitor so the two cannot drift; it also
-          // ends the peak window mid-August, because sites close on their own end
-          // dates and this gate used to refuse to publish over that decline.
-          const { summerMealsFloor } = await import('./scripts/lib/summer-meals-season.mjs');
-          const asOf = new Date(summary.asOf + 'T12:00:00Z');
-          const floor = summerMealsFloor(asOf);
-          if (summary.activeOnAsOf < floor) {
-            throw new Error(
-              `USDA safety gate failed: only ${summary.activeOnAsOf} sites active on ${summary.asOf} (minimum ${floor} for that date).`
-            );
-          }
-          console.log(JSON.stringify(summary, null, 2));
-          NODE
+          # The gate is a real script (tests/scripts/checkUsdaSummary.test.ts covers
+          # it) rather than JavaScript inlined here. It was a heredoc until
+          # 2026-09-05, when it mixed require() with a top-level await import() and
+          # died on ERR_AMBIGUOUS_MODULE_SYNTAX. Nothing could have caught that:
+          # code in YAML cannot be run locally, linted, or tested. The refresh
+          # failed outright and USDA data sat until it aged out of its freshness
+          # window. Keep the gate in a file.
+          node scripts/check-usda-summary.mjs "$RUNNER_TEMP/usda-summer-meals-summary.json"
 
       - name: Apply database migrations
         run: >
