@@ -67,4 +67,13 @@ jobs:
           --file "$RUNNER_TEMP/usda-summer-meals.sql"
 
       - name: Verify source counts and current food search
+        env:
+          # Scope the shared health gate to the source THIS workflow refreshes.
+          # Without it every refresh asserted blanket health, so on 2026-09-07 a
+          # stale USDA layer failed the HRSA run minutes after HRSA imported 19,059
+          # rows correctly -- the Actions list said "refresh-hrsa failed" for a
+          # problem in another source. Staleness here is still fatal; staleness
+          # elsewhere is a ::warning::, and the 6-hourly production monitor (which
+          # sets no source) still fails on any of it.
+          HEARTH_REFRESH_SOURCE: USDA SUN Meals
         run: npm run check:production

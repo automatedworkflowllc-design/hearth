@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { isPeakSummerMeals, summerMealsFloor } from './lib/summer-meals-season.mjs';
 
 const SITE_URL =
@@ -15,6 +16,90 @@ const summerMealsMinimum = summerMealsFloor(new Date());
 
 function ensure(condition, message) {
   if (!condition) throw new Error(message);
+}
+
+/* The source THIS run just refreshed, if any. Each refresh workflow sets it; the
+   standalone production monitor does not, and so stays strict about everything. */
+const REFRESH_SOURCE = process.env.HEARTH_REFRESH_SOURCE?.trim() || null;
+
+/**
+ * Decide what a health payload means for the caller that fetched it.
+ *
+ * WHY THIS IS SCOPED. All four refresh workflows and the monitor run this same
+ * script, and every one of them asserted a blanket `health.ok === true`. On
+ * 2026-09-07 that made the HRSA refresh fail with USDA's staleness: HRSA imported
+ * 19,059 rows perfectly at 15:12 and the run still went red, so the Actions list
+ * read "refresh-hrsa failed" for a problem in a different source that HRSA could
+ * not have fixed. A red run that names the wrong source is worse than a quiet one,
+ * because it sends the next reader after the wrong thing.
+ *
+ * Decomposing is lossless rather than a weakening: the worker computes
+ * `ok = servable && dataFresh` and publishes both halves, so there is no third
+ * reason for `ok` to be false. `servable` stays fatal for everyone. Staleness in
+ * the caller's OWN source stays fatal -- that is "did my refresh land?". Staleness
+ * in someone else's source becomes a loud warning for a refresh run, and remains
+ * fatal for the monitor, which runs every 6 hours precisely to own that question.
+ *
+ * @param {object} health parsed /health payload
+ * @param {string|null} refreshSource the source this run refreshed, or null for the monitor
+ * @returns {{fatal: string[], warnings: string[]}}
+ */
+export function healthVerdict(health, refreshSource = null) {
+  const fatal = [];
+  const warnings = [];
+  const data = health?.data;
+  const rows = Array.isArray(data?.imports) ? data.imports : [];
+
+  if (!data) {
+    return { fatal: ['Health endpoint returned no data block.'], warnings };
+  }
+  /* Can the directory answer a search at all? Never downgraded for anyone. */
+  if (data.servable !== true) {
+    fatal.push(
+      `Directory is not servable: ${data.activeResources ?? 'unknown'} active resources, ` +
+        `${data.zipCentroids ?? 'unknown'} ZIP centroids, ${rows.length} import rows.`,
+    );
+  }
+
+  const describe = (name) => {
+    const row = rows.find((r) => r && r.source === name);
+    if (!row) return `${name} (has never imported)`;
+    return `${name} (${row.ageHours}h old, window ${row.maxAgeHours ?? 'n/a'}h, last ${row.completedAt})`;
+  };
+  /* staleSources, not a scan of imports: it also names EXPECTED sources that have
+     no import row at all, which is why `fresh` can be false with no row false. */
+  const stale = Array.isArray(data.staleSources) ? data.staleSources : [];
+
+  if (refreshSource) {
+    if (!rows.some((r) => r && r.source === refreshSource)) {
+      fatal.push(`No import row for ${refreshSource}, so this refresh did not land.`);
+    } else if (stale.includes(refreshSource)) {
+      fatal.push(`This refresh did not produce fresh data. Late: ${describe(refreshSource)}.`);
+    }
+  }
+  for (const name of stale) {
+    if (refreshSource && name === refreshSource) continue; // already fatal above
+    const detail = describe(name);
+    if (refreshSource) {
+      warnings.push(
+        `A different source is late and this refresh cannot fix it: ${detail}. ` +
+          `The production monitor fails on this every 6 hours.`,
+      );
+    } else {
+      fatal.push(`Directory health endpoint reported a degraded state. Late: ${detail}.`);
+    }
+  }
+  /* Belt and braces: if `ok` is false and nothing above explains it, the worker
+     grew a third failure reason and this function has drifted. Fail rather than
+     pass silently -- a check that cannot go red is the thing this repo keeps
+     paying for. */
+  if (health?.ok !== true && fatal.length === 0 && warnings.length === 0) {
+    fatal.push(
+      'Health endpoint reported ok:false for a reason this check does not model. ' +
+        'Inspect /health directly.',
+    );
+  }
+  return { fatal, warnings };
 }
 
 async function fetchWithTimeout(url, options = {}) {
@@ -53,27 +138,18 @@ async function checkHealth() {
   });
   const health = await readJson(response, 'Health endpoint');
 
-  // A stale source now returns 200 with ok:false, so this still fails the run --
-  // but the failure says WHICH source is late and by how much. The old message was
+  // A stale source returns 200 with ok:false, so this still fails the run -- but
+  // the failure says WHICH source is late and by how much. The old message was
   // "Health endpoint returned HTTP 503", which reads as an outage and was wrong:
   // the directory was serving every one of its resources at the time.
-  const staleDetail = () => {
-    const rows = Array.isArray(health.data?.imports) ? health.data.imports : [];
-    const late = rows.filter((row) => row && row.fresh === false);
-    if (late.length === 0) return '';
-    return ` Late: ${late
-      .map(
-        (row) =>
-          `${row.source} (${row.ageHours}h old, window ${row.maxAgeHours ?? 'n/a'}h, last ${row.completedAt})`,
-      )
-      .join('; ')}.`;
-  };
-
   ensure(response.status === 200, `Health endpoint returned HTTP ${response.status}.`);
-  ensure(
-    health.ok === true,
-    `Directory health endpoint reported a degraded state.${staleDetail()}`,
-  );
+
+  const verdict = healthVerdict(health, REFRESH_SOURCE);
+  // Warnings are printed as GitHub annotations so another source's staleness is
+  // visible on the run rather than merely absent from it.
+  for (const warning of verdict.warnings) console.log(`::warning::${warning}`);
+  ensure(verdict.fatal.length === 0, verdict.fatal.join(' '));
+
   ensure(
     health.data?.activeResources >= 30_000,
     `Active resource count is unexpectedly low: ${health.data?.activeResources ?? 'missing'}.`,
@@ -82,7 +158,11 @@ async function checkHealth() {
     health.data?.zipCentroids >= 30_000,
     `ZIP centroid count is unexpectedly low: ${health.data?.zipCentroids ?? 'missing'}.`,
   );
-  ensure(health.data?.fresh === true, 'Directory import is stale.');
+  /* `data.fresh` is deliberately NOT asserted here. It is the same question
+     healthVerdict already answered per-source, and asserting it again unscoped
+     would re-create the exact cascade this file was changed to stop -- a blanket
+     freshness check reds a refresh run for a source it does not own. Per-source
+     counts below stay strict for everyone. */
   ensure(
     health.data?.sources?.HRSA >= 15_000,
     `HRSA resource count is unexpectedly low: ${health.data?.sources?.HRSA ?? 'missing'}.`,
@@ -272,34 +352,44 @@ async function checkInvalidInput() {
   return { status: response.status, error: result.error };
 }
 
-const startedAt = Date.now();
-const [site, health, search, behavioralHealthSearch, needFilters, invalidInput] = await Promise.all([
-  checkSite(),
-  checkHealth(),
-  checkSearch(),
-  checkBehavioralHealthSearch(),
-  checkNeedFilters(),
-  checkInvalidInput(),
-]);
+/* Only run the live production check when this file is EXECUTED. It used to run
+   at import, so `import { healthVerdict }` in a test fired real network calls
+   against production -- the same shape as the USDA gate, and the reason that gate
+   moved out of YAML. pathToFileURL, not a hand-built `file://` string: on Windows
+   a bare drive letter parses as a URL host. */
+const invokedDirectly =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
-console.log(
-  JSON.stringify(
-    {
-      ok: true,
-      checkedAt: new Date().toISOString(),
-      durationMs: Date.now() - startedAt,
-      site,
-      directory: {
-        activeResources: health.data.activeResources,
-        zipCentroids: health.data.zipCentroids,
-        latestImport: health.data.latestImport,
+if (invokedDirectly) {
+  const startedAt = Date.now();
+  const [site, health, search, behavioralHealthSearch, needFilters, invalidInput] = await Promise.all([
+    checkSite(),
+    checkHealth(),
+    checkSearch(),
+    checkBehavioralHealthSearch(),
+    checkNeedFilters(),
+    checkInvalidInput(),
+  ]);
+
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        checkedAt: new Date().toISOString(),
+        durationMs: Date.now() - startedAt,
+        site,
+        directory: {
+          activeResources: health.data.activeResources,
+          zipCentroids: health.data.zipCentroids,
+          latestImport: health.data.latestImport,
+        },
+        search,
+        behavioralHealthSearch,
+        needFilters,
+        invalidInput,
       },
-      search,
-      behavioralHealthSearch,
-      needFilters,
-      invalidInput,
-    },
-    null,
-    2,
-  ),
-);
+      null,
+      2,
+    ),
+  );
+}
