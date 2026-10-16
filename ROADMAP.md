@@ -2,7 +2,7 @@
 
 This is the working backlog for product and operations. It is not a promise of coverage. Items move only when a real source, review process, and honest UI exist.
 
-Live site: <https://automatedworkflowllc-design.github.io/hearth/>  
+Live site: <https://locust-lol.github.io/hearth/>  
 Directory health: <https://hearth-directory.automaticworkflowllc.workers.dev/health>
 
 ## Now — product quality

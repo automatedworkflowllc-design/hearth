@@ -4,7 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-07-26",
   "vars": {
-    "ALLOWED_ORIGIN": "https://automatedworkflowllc-design.github.io"
+    "ALLOWED_ORIGIN": "https://locust-lol.github.io"
   },
   "d1_databases": [
     {

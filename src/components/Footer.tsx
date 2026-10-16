@@ -46,7 +46,7 @@ export const Footer: React.FC = () => {
           </p>
           <p className="mt-2 text-xs">
             <a
-              href="https://github.com/automatedworkflowllc-design/hearth"
+              href="https://github.com/locust-lol/hearth"
               className="text-on-nav font-semibold underline"
             >
               Open-source on GitHub

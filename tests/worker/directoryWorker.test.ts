@@ -63,7 +63,7 @@ function healthEnvironment({
         };
       },
     },
-    ALLOWED_ORIGIN: 'https://automatedworkflowllc-design.github.io',
+    ALLOWED_ORIGIN: 'https://locust-lol.github.io',
   };
 }
 
@@ -324,7 +324,7 @@ describe('national directory worker', () => {
   it('reports database counts and import freshness from the health endpoint', async () => {
     const response = await handleRequest(
       new Request('https://directory.example/health', {
-        headers: { Origin: 'https://automatedworkflowllc-design.github.io' },
+        headers: { Origin: 'https://locust-lol.github.io' },
       }),
       healthEnvironment()
     );

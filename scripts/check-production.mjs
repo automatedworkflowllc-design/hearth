@@ -3,7 +3,7 @@ import { isPeakSummerMeals, summerMealsFloor } from './lib/summer-meals-season.m
 
 const SITE_URL =
   process.env.HEARTH_SITE_URL ??
-  'https://automatedworkflowllc-design.github.io/hearth/';
+  'https://locust-lol.github.io/hearth/';
 const API_URL =
   process.env.HEARTH_API_URL ??
   'https://hearth-directory.automaticworkflowllc.workers.dev';

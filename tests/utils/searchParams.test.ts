@@ -18,10 +18,10 @@ describe('directory search params', () => {
     const href = directorySearchHref(
       '32601',
       'food-assistance',
-      'https://automatedworkflowllc-design.github.io/hearth/'
+      'https://locust-lol.github.io/hearth/'
     );
     expect(href).toBe(
-      'https://automatedworkflowllc-design.github.io/hearth/?zip=32601&need=food-assistance'
+      'https://locust-lol.github.io/hearth/?zip=32601&need=food-assistance'
     );
     expect(href).not.toMatch(/lat=|lng=/);
   });

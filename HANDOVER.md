@@ -3,7 +3,7 @@
 > **Takeover note (2026-08-18):** Website UX, visual hierarchy, and project-management
 > scaffolding (roadmap, issue/PR templates, contributing guide) were added on top of the
 > national directory that was already live. The live site is
-> <https://automatedworkflowllc-design.github.io/hearth/>; the directory service health
+> <https://locust-lol.github.io/hearth/>; the directory service health
 > endpoint is <https://hearth-directory.automaticworkflowllc.workers.dev/health>. Current
 > backlog lives in [ROADMAP.md](./ROADMAP.md). The original snapshot below remains useful
 > history; test counts and “unpushed commits” are superseded.
@@ -35,8 +35,8 @@ hour, and this repo is the forensic audit of that output plus the honest rebuild
 The original, untouched agent output is preserved at the git tag **`as-generated`** — diff against
 it to see exactly what changed and why.
 
-- **Live:** https://automatedworkflowllc-design.github.io/hearth/
-- **Repo:** https://github.com/automatedworkflowllc-design/hearth (public, MIT)
+- **Live:** https://locust-lol.github.io/hearth/
+- **Repo:** https://github.com/locust-lol/hearth (public, MIT)
 
 The audience is the thing that drives every decision: someone looking for a shelter bed at 11pm.
 For them a wrong phone number or a fake "verified" badge isn't a bug, it's harm. So the governing
