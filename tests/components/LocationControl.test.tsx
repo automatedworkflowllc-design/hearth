@@ -80,4 +80,30 @@ describe('LocationControl ZIP fallback (on-device, no network)', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://example.test/hearth/?zip=32601'));
     expect(screen.getByText(/includes this zip/i)).toBeInTheDocument();
   });
+
+  it('does not claim nearby results are on screen while the first page is still loading', () => {
+    render(
+      <LocationControl
+        {...baseProps}
+        location={{ source: 'zip', zipCode: '32601', label: '32601' }}
+        onSetZip={() => {}}
+        searching
+      />
+    );
+    expect(screen.getByText(/searching near ZIP 32601/i)).toBeInTheDocument();
+    expect(screen.queryByText(/showing nearby results/i)).not.toBeInTheDocument();
+  });
+
+  it('does not claim nearby results are on screen when the directory request failed', () => {
+    render(
+      <LocationControl
+        {...baseProps}
+        location={{ source: 'zip', zipCode: '32601', label: '32601' }}
+        onSetZip={() => {}}
+        searchFailed
+      />
+    );
+    expect(screen.getByText(/couldn't load nearby results for ZIP 32601/i)).toBeInTheDocument();
+    expect(screen.queryByText(/showing nearby results/i)).not.toBeInTheDocument();
+  });
 });

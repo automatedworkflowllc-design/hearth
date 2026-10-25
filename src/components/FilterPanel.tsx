@@ -17,6 +17,8 @@ interface FilterPanelProps {
   resultsContext?: string;
   availableCategoryIds?: string[];
   awaitingLocation?: boolean;
+  searching?: boolean;
+  searchFailed?: boolean;
   shownCount?: number;
   radiusMiles?: number | null;
 }
@@ -54,13 +56,20 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   resultsContext = 'in the Gainesville, FL area',
   availableCategoryIds,
   awaitingLocation = false,
+  searching = false,
+  searchFailed = false,
   shownCount,
   radiusMiles,
 }) => {
   const hasSupportedAdvancedFilters =
     availableLanguages.length > 0 || wheelchairFilterAvailable;
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  // Preserve the order the app supplies so national pills match the hero (food first),
+  // instead of the local-demo list which puts medical categories ahead of food.
   const displayedCategories = availableCategoryIds
-    ? categories.filter((category) => availableCategoryIds.includes(category.id))
+    ? availableCategoryIds
+        .map((id) => categoryById.get(id))
+        .filter((category): category is (typeof categories)[number] => Boolean(category))
     : categories;
 
   return (
@@ -129,10 +138,14 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         <span className="font-semibold text-main">
           {awaitingLocation
             ? `Enter a ZIP or use your location to search ${resultsContext}`
-            : shownCount != null && shownCount < totalResultsCount
-              ? `Showing ${shownCount} of ${totalResultsCount} resource${totalResultsCount === 1 ? '' : 's'} ${resultsContext}`
-              : `Showing ${totalResultsCount} resource${totalResultsCount === 1 ? '' : 's'} ${resultsContext}`}
-          {!awaitingLocation && typeof radiusMiles === 'number' ? (
+            : searching
+              ? `Searching ${resultsContext}…`
+              : searchFailed
+                ? `Couldn't load listings ${resultsContext}.`
+                : shownCount != null && shownCount < totalResultsCount
+                  ? `Showing ${shownCount} of ${totalResultsCount} resource${totalResultsCount === 1 ? '' : 's'} ${resultsContext}`
+                  : `Showing ${totalResultsCount} resource${totalResultsCount === 1 ? '' : 's'} ${resultsContext}`}
+          {!awaitingLocation && !searching && !searchFailed && typeof radiusMiles === 'number' ? (
             <span className="mt-1 block font-medium text-muted">
               Nearby means within about {radiusMiles} miles.
             </span>

@@ -27,10 +27,15 @@ describe('resource review operations', () => {
       sources: [],
     } }, now)).toBe('due-soon');
     expect(getReviewState({ ...base, review: {
-      reviewedAt: '2026-01-01',
+      reviewedAt: '2026-07-01',
       reviewDueAt: '2026-07-01',
       sources: [],
     } }, now)).toBe('needs-review');
+    expect(getReviewState({ ...base, review: {
+      reviewedAt: '2026-07-26T00:00:00.000Z',
+      reviewDueAt: '2026-08-01T23:59:59.999Z',
+      sources: [],
+    } }, now)).toBe('due-soon');
     expect(getReviewState({ ...base, review: {
       reviewedAt: '2026-07-01',
       reviewDueAt: '2026-12-01',

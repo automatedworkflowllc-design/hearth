@@ -11,8 +11,6 @@ interface ResourceMapProps {
   onSelect: (resource: Resource) => void;
 }
 
-const GAINESVILLE_CENTER: [number, number] = [29.6516, -82.3248];
-
 function coordsOf(r: Resource): [number, number] | null {
   const lat = r.location?.lat ?? r.location?.latitude;
   const lng = r.location?.lng ?? r.location?.longitude;
@@ -36,9 +34,8 @@ const pinIcon = L.divIcon({
 function FitToMarkers({ points, fitKey }: { points: [number, number][]; fitKey: string }) {
   const map = useMap();
   useEffect(() => {
-    if (points.length === 0) {
-      map.setView(GAINESVILLE_CENTER, 12);
-    } else if (points.length === 1) {
+    if (points.length === 0) return;
+    if (points.length === 1) {
       map.setView(points[0], 14);
     } else {
       map.fitBounds(points, { padding: [40, 40] });
@@ -66,56 +63,73 @@ export const ResourceMap: React.FC<ResourceMapProps> = ({ resources, userLocatio
   const fitKey = useMemo(() => fitPoints.map((p) => p.join(',')).sort().join('|'), [fitPoints]);
 
   const unmapped = resources.length - pinned.length;
+  const initialCenter = fitPoints[0];
 
   return (
     <div>
-      <div className="h-[460px] w-full overflow-hidden rounded-2xl border border-border">
-        <MapContainer center={GAINESVILLE_CENTER} zoom={12} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <FitToMarkers points={fitPoints} fitKey={fitKey} />
-          {userLocation && Number.isFinite(userLocation.lat) && Number.isFinite(userLocation.lng) && (
-            <CircleMarker
-              center={[userLocation.lat as number, userLocation.lng as number]}
-              radius={9}
-              pathOptions={{
-                className: 'hearth-user-marker',
-                color: '#ffffff',
-                weight: 2,
-                fillColor: '#059669',
-                fillOpacity: 1,
-              }}
-            >
-              <Popup>You are here ({userLocation.source === 'gps' ? 'your location' : `ZIP ${userLocation.label}`})</Popup>
-            </CircleMarker>
-          )}
-          {pinned.map(({ r, pt }) => (
-            <Marker key={r.id} position={pt} icon={pinIcon}>
-              <Popup>
-                <div className="min-w-[180px]">
-                  <p className="text-sm font-bold text-main">{r.name}</p>
-                  {formatResourcePlace(r) && (
-                    <p className="mt-0.5 text-xs text-muted">{formatResourcePlace(r)}</p>
-                  )}
-                  <button
-                    onClick={() => onSelect(r)}
-                    className="mt-2 min-h-11 rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-inverse hover:bg-primary-hover"
-                  >
-                    View details
-                  </button>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MapContainer>
-      </div>
-      {unmapped > 0 && (
+      {initialCenter ? (
+        <div className="h-[460px] w-full overflow-hidden rounded-2xl border border-border">
+          <MapContainer
+            center={initialCenter}
+            zoom={fitPoints.length === 1 ? 14 : 12}
+            scrollWheelZoom={false}
+            style={{ height: '100%', width: '100%' }}
+          >
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            <FitToMarkers points={fitPoints} fitKey={fitKey} />
+            {userLocation && Number.isFinite(userLocation.lat) && Number.isFinite(userLocation.lng) && (
+              <CircleMarker
+                center={[userLocation.lat as number, userLocation.lng as number]}
+                radius={9}
+                pathOptions={{
+                  className: 'hearth-user-marker',
+                  color: '#ffffff',
+                  weight: 2,
+                  fillColor: '#059669',
+                  fillOpacity: 1,
+                }}
+              >
+                <Popup>You are here ({userLocation.source === 'gps' ? 'your location' : `ZIP ${userLocation.label}`})</Popup>
+              </CircleMarker>
+            )}
+            {pinned.map(({ r, pt }) => (
+              <Marker key={r.id} position={pt} icon={pinIcon}>
+                <Popup>
+                  <div className="min-w-[180px]">
+                    <p className="text-sm font-bold text-main">{r.name}</p>
+                    {formatResourcePlace(r) && (
+                      <p className="mt-0.5 text-xs text-muted">{formatResourcePlace(r)}</p>
+                    )}
+                    <button
+                      onClick={() => onSelect(r)}
+                      className="mt-2 min-h-11 rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-inverse hover:bg-primary-hover"
+                    >
+                      View details
+                    </button>
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
+          </MapContainer>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
+          <p className="font-display text-lg font-bold text-main">Nothing on this page has a map pin</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+            These listings are phone or referral-only, or the source did not publish a street
+            location. Use the list for contact details — the map is not shown so it does not
+            load tiles for an unrelated city.
+          </p>
+        </div>
+      )}
+      {unmapped > 0 && initialCenter ? (
         <p className="mt-2 text-xs text-muted">
           {unmapped} resource{unmapped === 1 ? '' : 's'} without a fixed street location (e.g. phone/referral-only) {unmapped === 1 ? 'is' : 'are'} not shown on the map — see the list view.
         </p>
-      )}
+      ) : null}
     </div>
   );
 };

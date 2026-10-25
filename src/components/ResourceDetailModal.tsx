@@ -18,6 +18,7 @@ import {
 import { getResourceContacts } from '../utils/contact';
 import { getReviewState } from '../services/dataQuality';
 import { formatApproxDistance, formatResourcePlace } from '../utils/place';
+import { formatDirectoryDate } from '../utils/dates';
 
 interface ResourceDetailModalProps {
   resource: Resource | null;
@@ -28,17 +29,6 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const REPORT_EMAIL =
   import.meta.env.VITE_RESOURCE_REPORT_EMAIL?.trim() || 'automatedworkflowllc@gmail.com';
-
-function formatDate(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
-}
 
 function reportHref(resource: Resource): string {
   const subject = `Hearth listing update: ${resource.name}`;
@@ -269,8 +259,8 @@ export const ResourceDetailModal: React.FC<ResourceDetailModalProps> = ({ resour
                 </h3>
                 {reviewDate && (
                   <p className="mt-1 text-xs text-muted">
-                    Reviewed <time dateTime={reviewDate}>{formatDate(reviewDate)}</time>
-                    {' · '}next review due <time dateTime={resource.review.reviewDueAt}>{formatDate(resource.review.reviewDueAt)}</time>
+                    Reviewed <time dateTime={reviewDate}>{formatDirectoryDate(reviewDate)}</time>
+                    {' · '}next review due <time dateTime={resource.review.reviewDueAt}>{formatDirectoryDate(resource.review.reviewDueAt)}</time>
                   </p>
                 )}
                 {resource.review.note && <p className="mt-2 text-xs text-main">{resource.review.note}</p>}

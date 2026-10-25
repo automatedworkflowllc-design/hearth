@@ -35,6 +35,59 @@ describe('FilterPanel result copy', () => {
     expect(screen.getByText(/showing 11 resources in the gainesville, fl area/i)).toBeInTheDocument();
   });
 
+  it('does not claim zero listings while the first page is still loading', () => {
+    render(
+      <FilterPanel
+        {...baseProps}
+        searching
+        resultsContext="from national food, medical, and behavioral-health directories"
+      />
+    );
+    expect(
+      screen.getByText(/searching from national food, medical, and behavioral-health directories/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/showing 0 resources/i)).not.toBeInTheDocument();
+  });
+
+  it('does not claim zero listings when the directory request failed', () => {
+    render(
+      <FilterPanel
+        {...baseProps}
+        searchFailed
+        resultsContext="from national food, medical, and behavioral-health directories"
+      />
+    );
+    expect(screen.getByText(/couldn't load listings from national/i)).toBeInTheDocument();
+    expect(screen.queryByText(/showing 0 resources/i)).not.toBeInTheDocument();
+  });
+
+  it('lists supplied categories in the caller order, not the local-demo list order', () => {
+    render(
+      <FilterPanel
+        {...baseProps}
+        availableCategoryIds={[
+          'all',
+          'food-assistance',
+          'summer-meals',
+          'medical-care',
+          'mental-health',
+          'substance-use',
+          'detox',
+        ]}
+      />
+    );
+    const pills = screen.getAllByRole('button');
+    expect(pills.map((pill) => pill.textContent)).toEqual([
+      'All services',
+      'Food pantries & kitchens',
+      "Kids' summer meals",
+      'Medical care',
+      'Mental health',
+      'Substance-use help',
+      'Detox',
+    ]);
+  });
+
   it('does not treat the first page as the entire nearby directory', () => {
     render(
       <FilterPanel

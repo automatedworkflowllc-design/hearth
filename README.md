@@ -110,13 +110,15 @@ JavaScript.
   its accuracy or completeness. Hearth only publishes direct pantry and kitchen records with a
   usable website and tells people to check before traveling. It is useful coverage, not a claim
   that every pantry is included or currently open.
-- Production is checked every six hours. Guarded EPA, USDA, HRSA, and SAMHSA refreshes refuse
-  suspicious upstream datasets before touching production.
+- Production is checked every six hours. Pull requests run the unit suite and a production-configured
+  build. Guarded EPA, USDA, HRSA, and SAMHSA refreshes refuse suspicious upstream datasets before
+  touching production.
 - Records change. Hearth shows review status but is not an emergency dispatch service. The product
   directs people to 211 for current community referrals, 988 for crisis support, and 911 for
   immediate danger.
 - The map loads OpenStreetMap tiles, so its tile server sees the visitor's IP address. Resource
-  markers, not the user's precise location, determine the requested map viewport.
+  markers, not the user's precise location, determine the requested map viewport. If no listing on
+  the page has coordinates, the map is not shown and no tiles are requested.
 
 ## License
 
